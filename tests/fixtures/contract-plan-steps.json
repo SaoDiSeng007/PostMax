@@ -1,0 +1,380 @@
+{
+  "requestVarCases": [
+    {
+      "name": "全部字段都扫到（含停用行）",
+      "request": {
+        "url": "http://x/{{a}}",
+        "pathParams": [
+          { "key": "p", "value": "{{b}}" },
+          { "key": "off", "value": "{{c}}", "enabled": false }
+        ],
+        "params": [{ "key": "q", "value": "{{d}}", "enabled": true }],
+        "headers": [
+          { "key": "h", "value": "{{e}}", "enabled": true },
+          { "key": "h2", "value": "{{f}}", "enabled": false }
+        ],
+        "body": "{{g}}",
+        "bodyForm": [{ "key": "k", "value": "{{h}}", "enabled": true }],
+        "script": "{{i}}",
+        "afterScript": "{{j}}"
+      },
+      "enabledOnly": false
+    },
+    {
+      "name": "只算启用的行（没写 enabled 的按停用算）",
+      "request": {
+        "url": "/u",
+        "params": [
+          { "key": "q", "value": "{{d}}", "enabled": true },
+          { "key": "q2", "value": "{{x}}", "enabled": false },
+          { "key": "q3", "value": "{{y}}" }
+        ],
+        "headers": [{ "key": "h", "value": "{{e}}", "enabled": true }],
+        "bodyForm": [
+          { "key": "f", "value": "{{f}}", "enabled": true },
+          { "key": "f2", "value": "{{f2}}", "enabled": false }
+        ],
+        "afterScript": "{{tail}}"
+      },
+      "enabledOnly": true
+    },
+    {
+      "name": "引用公共脚本时只看草稿，不看内联脚本",
+      "request": {
+        "url": "/x",
+        "script": "inline pre {{inlinePre}}",
+        "afterScript": "inline post {{inlinePost}}",
+        "preScriptId": "ps-1",
+        "postScriptId": "ps-2",
+        "scriptDrafts": { "ps-1": "draft pre {{df}}", "ps-2": "draft post {{dp}}" }
+      },
+      "enabledOnly": false
+    },
+    {
+      "name": "引用了公共脚本但没有草稿：内联脚本也不算数",
+      "request": {
+        "url": "/x?u={{user}}",
+        "script": "inline pre",
+        "afterScript": "inline post",
+        "preScriptId": "ps-1",
+        "postScriptId": "ps-2",
+        "scriptDrafts": {}
+      },
+      "enabledOnly": false
+    },
+    { "name": "空对象", "request": {}, "enabledOnly": false },
+    { "name": "只有 URL", "request": { "url": "/plain" }, "enabledOnly": false }
+  ],
+  "usesDataCases": [
+    { "name": "无关变量不算", "step": { "request": { "url": "/login?u={{user}}" } }, "columns": ["userId"] },
+    { "name": "直接引用数据列", "step": { "request": { "url": "/u?i={{userId}}" } }, "columns": ["userId"] },
+    { "name": "没有数据列", "step": { "request": { "url": "/u?i={{userId}}" } }, "columns": [] },
+    { "name": "columns 为 null", "step": { "request": { "url": "/u?i={{userId}}" } }, "columns": null },
+    { "name": "step 为 null", "step": null, "columns": ["userId"] },
+    {
+      "name": "只看上游产出的变量不算用数据",
+      "step": { "request": { "url": "/u?i={{userId}}", "headers": [{ "key": "x", "value": "{{token}}" }] } },
+      "columns": ["userId"]
+    },
+    {
+      "name": "停用行里的变量也算依赖",
+      "step": { "request": { "headers": [{ "key": "x", "value": "{{userId}}", "enabled": false }] } },
+      "columns": ["userId"]
+    },
+    {
+      "name": "后置脚本里的变量也算",
+      "step": { "request": { "url": "/o", "afterScript": "env.set('x', '{{uid}}')" } },
+      "columns": ["uid"]
+    }
+  ],
+  "stepVerdictCases": [
+    { "name": "200 无断言", "result": { "status": 200 }, "assertions": [] },
+    { "name": "404", "result": { "status": 404 }, "assertions": [] },
+    { "name": "字符串 500", "result": { "status": "500" }, "assertions": [] },
+    { "name": "浮点 200", "result": { "status": 200.0 }, "assertions": [] },
+    { "name": "400 恰好失败", "result": { "status": 400 }, "assertions": [{ "ok": true }] },
+    { "name": "result 为 null", "result": null, "assertions": [] },
+    { "name": "没有 status", "result": {}, "assertions": [] },
+    { "name": "status 不是数字", "result": { "status": "abc" }, "assertions": [] },
+    { "name": "断言失败", "result": { "status": 200 }, "assertions": [{ "ok": true }, { "ok": false }] },
+    { "name": "500 与断言失败同时发生", "result": { "status": 500 }, "assertions": [{ "ok": false }] },
+    { "name": "没有 status 但断言失败", "result": {}, "assertions": [{ "ok": false }] },
+    { "name": "301 算通过", "result": { "status": 301 }, "assertions": [{ "ok": true }] }
+  ],
+  "stepScopesCases": [
+    {
+      "name": "直接依赖数据列的每行跑，间接依赖跟上，整轮产出的仍是整轮",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login", "extracts": [{ "to": "token" }] } },
+        { "id": "取用户", "request": { "url": "/users/{{userId}}", "extracts": [{ "to": "uid" }] } },
+        { "id": "下单", "request": { "url": "/orders", "body": "{\"uid\":\"{{uid}}\"}" } },
+        { "id": "对账", "request": { "url": "/check", "headers": [{ "key": "x", "value": "{{token}}" }] } }
+      ],
+      "columns": ["userId"]
+    },
+    {
+      "name": "链条有几节追几节",
+      "steps": [
+        { "id": "a", "request": { "url": "/a?u={{userId}}", "extracts": [{ "to": "a1" }] } },
+        { "id": "b", "request": { "url": "/b?x={{a1}}", "extracts": [{ "to": "b1" }] } },
+        { "id": "c", "request": { "url": "/c?y={{b1}}" } },
+        { "id": "d", "request": { "url": "/d" } }
+      ],
+      "columns": ["userId"]
+    },
+    {
+      "name": "只认前面步骤的产出",
+      "steps": [
+        { "id": "下单", "request": { "body": "{\"uid\":\"{{uid}}\"}" } },
+        { "id": "取用户", "request": { "url": "/users/{{userId}}", "extracts": [{ "to": "uid" }] } }
+      ],
+      "columns": ["userId"]
+    },
+    {
+      "name": "env.set 写死的变量也算产出（整轮产出 → 下游整轮）",
+      "steps": [
+        { "id": "签名", "request": { "url": "/sign", "script": "env.set('signed', 'abc')" } },
+        { "id": "下单", "request": { "body": "{\"sig\":\"{{signed}}\"}" } }
+      ],
+      "columns": []
+    },
+    {
+      "name": "env.set 写死的变量也算产出（每行产出 → 下游每行）",
+      "steps": [
+        {
+          "id": "算价",
+          "request": { "url": "/p", "body": "{\"u\":\"{{userId}}\"}", "script": "pm.variables.set('price', 1)" }
+        },
+        { "id": "下单", "request": { "body": "{\"p\":\"{{price}}\"}" } }
+      ],
+      "columns": ["userId"]
+    },
+    {
+      "name": "手动指定压过自动判定",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login" }, "scope": "each" },
+        { "id": "查", "request": { "url": "/x?u={{userId}}" }, "scope": "once" },
+        { "id": "下单", "request": { "url": "/o?u={{userId}}" } }
+      ],
+      "columns": ["userId"]
+    },
+    {
+      "name": "没有数据表时都算一次",
+      "steps": [{ "id": "查", "request": { "url": "/x?u={{userId}}" } }],
+      "columns": []
+    },
+    {
+      "name": "中文列名",
+      "steps": [{ "id": "取设备", "request": { "url": "/dev?n={{摄像头名称}}" } }],
+      "columns": ["摄像头名称"]
+    },
+    {
+      "name": "公共脚本草稿里的变量算引用",
+      "steps": [
+        {
+          "id": "算价",
+          "request": {
+            "url": "/p",
+            "script": "env.set('x', 1)",
+            "preScriptId": "ps-1",
+            "scriptDrafts": { "ps-1": "env.set('x', '{{userId}}')" }
+          }
+        }
+      ],
+      "columns": ["userId"]
+    },
+    { "name": "空步骤", "steps": [], "columns": ["userId"] }
+  ],
+  "runScheduleCases": [
+    {
+      "name": "step：默认沿用判定",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login", "extracts": [{ "to": "token" }] } },
+        { "id": "取用户", "request": { "url": "/u/{{uid}}" } },
+        { "id": "探活", "request": { "url": "/ping", "headers": [{ "key": "x", "value": "{{token}}" }] } }
+      ],
+      "columns": ["uid"],
+      "dataScope": "step"
+    },
+    {
+      "name": "round：自动判成 once 的也跟着每轮跑",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login", "extracts": [{ "to": "token" }] } },
+        { "id": "取用户", "request": { "url": "/u/{{uid}}" } },
+        { "id": "探活", "request": { "url": "/ping", "headers": [{ "key": "x", "value": "{{token}}" }] } }
+      ],
+      "columns": ["uid"],
+      "dataScope": "round"
+    },
+    {
+      "name": "round：手动标 once 的步骤是 shared",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login", "extracts": [{ "to": "token" }] }, "scope": "once" },
+        { "id": "创建", "request": { "url": "/c?id={{id}}" } },
+        { "id": "查询", "request": { "url": "/q?t={{token}}" } }
+      ],
+      "columns": ["id"],
+      "dataScope": "round"
+    },
+    {
+      "name": "round：手动标 each 的步骤不被带跑偏",
+      "steps": [
+        { "id": "固定", "request": { "url": "/fixed" }, "scope": "each" },
+        { "id": "按行", "request": { "url": "/u?id={{id}}" } }
+      ],
+      "columns": ["id"],
+      "dataScope": "round"
+    }
+  ],
+  "rerunTargetsCases": [
+    {
+      "name": "失败格是本体，用到上游产出的步骤是陪跑",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login", "extracts": [{ "to": "token" }] } },
+        {
+          "id": "取用户",
+          "request": {
+            "url": "/u?i={{userId}}",
+            "headers": [{ "key": "tk", "value": "{{token}}" }],
+            "extracts": [{ "to": "uid" }]
+          }
+        },
+        { "id": "下单", "request": { "url": "/o", "body": "{\"uid\":\"{{uid}}\"}" } }
+      ],
+      "columns": ["userId"],
+      "dataScope": "step",
+      "run": {
+        "shared": [{ "status": "ok" }],
+        "rows": [
+          { "no": 1, "steps": [null, { "status": "ok" }, { "status": "failed" }] },
+          { "no": 2, "steps": [null, { "status": "ok" }, { "status": "ok" }] }
+        ]
+      }
+    },
+    {
+      "name": "链条有几节带几节",
+      "steps": [
+        { "id": "a", "request": { "url": "/a?u={{userId}}", "extracts": [{ "to": "a1" }] } },
+        { "id": "b", "request": { "url": "/b?x={{a1}}", "extracts": [{ "to": "b1" }] } },
+        { "id": "c", "request": { "url": "/c?y={{b1}}" } }
+      ],
+      "columns": ["userId"],
+      "dataScope": "step",
+      "run": { "rows": [{ "no": 1, "steps": [{ "status": "ok" }, { "status": "ok" }, { "status": "failed" }] }] }
+    },
+    {
+      "name": "缺数据没跑成的也算本体",
+      "steps": [
+        { "id": "取用户", "request": { "url": "/u?i={{userId}}", "extracts": [{ "to": "uid" }] } },
+        { "id": "下单", "request": { "url": "/o", "body": "{\"uid\":\"{{uid}}\"}" } }
+      ],
+      "columns": ["userId"],
+      "dataScope": "step",
+      "run": {
+        "rows": [{ "no": 1, "steps": [{ "status": "failed" }, { "status": "missing" }] }]
+      }
+    },
+    {
+      "name": "本体不会被下游陪跑覆盖成 dep",
+      "steps": [
+        { "id": "a", "request": { "url": "/a?u={{userId}}", "extracts": [{ "to": "a1" }] } },
+        { "id": "b", "request": { "url": "/b?x={{a1}}" } }
+      ],
+      "columns": ["userId"],
+      "dataScope": "step",
+      "run": {
+        "rows": [{ "no": 1, "steps": [{ "status": "failed" }, { "status": "failed" }] }]
+      }
+    },
+    {
+      "name": "全过了就没什么可挑的",
+      "steps": [{ "id": "a", "request": { "url": "/a" } }],
+      "columns": [],
+      "dataScope": "step",
+      "run": { "rows": [{ "no": 1, "steps": [{ "status": "ok" }] }] }
+    },
+    {
+      "name": "step 模式下自动 once 步骤记在 -1",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login" } },
+        { "id": "下单", "request": { "url": "/o?id={{id}}" } }
+      ],
+      "columns": ["id"],
+      "dataScope": "step",
+      "run": {
+        "shared": [],
+        "rows": [
+          { "steps": [{ "status": "ok" }, { "status": "ok" }] },
+          { "steps": [{ "status": "failed" }, { "status": "ok" }] }
+        ]
+      }
+    },
+    {
+      "name": "round 模式下自动 once 步骤记在真实行",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login" } },
+        { "id": "下单", "request": { "url": "/o?id={{id}}" } }
+      ],
+      "columns": ["id"],
+      "dataScope": "round",
+      "run": {
+        "shared": [],
+        "rows": [
+          { "steps": [{ "status": "ok" }, { "status": "ok" }] },
+          { "steps": [{ "status": "failed" }, { "status": "ok" }] }
+        ]
+      }
+    },
+    {
+      "name": "round 模式下手动 once 失败仍记在 -1",
+      "steps": [
+        { "id": "登录", "request": { "url": "/login" }, "scope": "once" },
+        { "id": "下单", "request": { "url": "/o?id={{id}}" } }
+      ],
+      "columns": ["id"],
+      "dataScope": "round",
+      "run": { "shared": [{ "status": "failed" }], "rows": [] }
+    },
+    {
+      "name": "run 为 null",
+      "steps": [{ "id": "a", "request": { "url": "/a" } }],
+      "columns": [],
+      "dataScope": "step",
+      "run": null
+    }
+  ],
+  "stepProducesCases": [
+    {
+      "name": "提取配置 + 前后置脚本",
+      "step": {
+        "request": {
+          "extracts": [{ "to": "token" }, { "to": "" }, { "from": "body" }],
+          "script": "env.set('sig', 1); env.set('token', 2)",
+          "afterScript": "pm.variables.set('after', response.status)"
+        }
+      }
+    },
+    {
+      "name": "公共脚本草稿代替内联脚本",
+      "step": {
+        "request": {
+          "script": "env.set('inlinePre', 1)",
+          "afterScript": "env.set('inlinePost', 1)",
+          "preScriptId": "ps-1",
+          "postScriptId": "ps-2",
+          "scriptDrafts": { "ps-1": "env.set('pubPre', 1)", "ps-2": "env.set('pubPost', 1)" }
+        }
+      }
+    },
+    {
+      "name": "动态拼出来的名字不算产出",
+      "step": {
+        "request": {
+          "extracts": [{ "to": "x" }],
+          "script": "env.set('t' + i, 1); env.set('real', 2)"
+        }
+      }
+    },
+    { "name": "空步骤", "step": {} }
+  ]
+}

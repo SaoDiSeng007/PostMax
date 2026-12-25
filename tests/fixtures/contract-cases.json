@@ -1,0 +1,74 @@
+{
+  "response": {
+    "status": 201,
+    "statusText": "Created",
+    "time": 37,
+    "size": 128,
+    "headers": [
+      { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+      { "key": "X-Request-Id", "value": "req-42" },
+      { "key": "X-Empty", "value": "" }
+    ],
+    "body": "{\"code\":0,\"data\":{\"token\":\"tok-abc\",\"items\":[{\"id\":11,\"name\":\"pen\",\"tags\":[\"a\",\"b\"]},{\"id\":22,\"name\":\"book\",\"tags\":[]}],\"user\":{\"id\":\"u-9\",\"vip\":true,\"score\":12.5,\"note\":null}},\"msg\":\"ok\"}"
+  },
+  "assertions": [
+    { "target": "status", "op": "eq", "expect": "201" },
+    { "target": "status", "op": "eq", "expect": "200" },
+    { "target": "status", "op": "ne", "expect": "200" },
+    { "target": "status", "op": "lt", "expect": "300" },
+    { "target": "status", "op": "gte", "expect": "200" },
+    { "target": "time", "op": "lt", "expect": "100" },
+    { "target": "size", "op": "gt", "expect": "100" },
+    { "target": "header", "path": "content-type", "op": "contains", "expect": "json" },
+    { "target": "header", "path": "x-request-id", "op": "eq", "expect": "req-42" },
+    { "target": "header", "path": "X-Missing", "op": "exists" },
+    { "target": "header", "path": "X-Empty", "op": "exists" },
+    { "target": "json", "path": "code", "op": "eq", "expect": "0" },
+    { "target": "json", "path": "$.data.token", "op": "eq", "expect": "tok-abc" },
+    { "target": "json", "path": "data.items[1].name", "op": "eq", "expect": "book" },
+    { "target": "json", "path": "data.items[0].tags[1]", "op": "eq", "expect": "b" },
+    { "target": "json", "path": "data.items[5].name", "op": "exists" },
+    { "target": "json", "path": "data.user.note", "op": "eq", "expect": "null" },
+    { "target": "json", "path": "data.user.vip", "op": "eq", "expect": "true" },
+    { "target": "json", "path": "data.user.score", "op": "gt", "expect": "12" },
+    { "target": "json", "path": "data.user.id", "op": "contains", "expect": "u-" },
+    { "target": "json", "path": "msg", "op": "matches", "expect": "^o[a-z]$" },
+    { "target": "json", "path": "msg", "op": "matches", "expect": "/^O[a-z]$/i" },
+    { "target": "json", "path": "msg", "op": "in", "expect": "ok,error" },
+    { "target": "json", "path": "msg", "op": "notIn", "expect": "fail,error" },
+    { "target": "json", "path": "code", "op": "type", "expect": "integer" },
+    { "target": "json", "path": "data.user.score", "op": "type", "expect": "number" },
+    { "target": "json", "path": "data.user.vip", "op": "type", "expect": "boolean" },
+    { "target": "json", "path": "data.items", "op": "type", "expect": "array" },
+    { "target": "json", "path": "data.user.note", "op": "type", "expect": "null" },
+    { "target": "json", "path": "data.items", "op": "length", "expect": "2" },
+    { "target": "json", "path": "data.items", "op": "length", "expect": ">1" },
+    { "target": "json", "path": "msg", "op": "length", "expect": "2" },
+    { "target": "json", "path": "data.items[0].tags[0]", "op": "eq", "expect": "a" },
+    {
+      "target": "json",
+      "path": "data.user",
+      "op": "schema",
+      "expect": "{\"type\":\"object\",\"required\":[\"id\",\"vip\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":2},\"vip\":{\"type\":\"boolean\"},\"score\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100},\"note\":{\"type\":\"null\"}}}"
+    },
+    {
+      "target": "json",
+      "path": "data.items",
+      "op": "schema",
+      "expect": "{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"tags\"],\"properties\":{\"id\":{\"type\":\"integer\",\"minimum\":1},\"name\":{\"type\":\"string\"},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}}}"
+    }
+  ],
+  "extracts": [
+    { "from": "body", "path": "data.token", "to": "token" },
+    { "from": "body", "path": "$.data.items[0].id", "to": "firstId" },
+    { "from": "header", "path": "x-request-id", "to": "reqId" },
+    { "from": "header", "path": "X-Absent", "to": "absent" },
+    { "from": "text", "path": "\"token\":\"([^\"]+)\"", "to": "tokenRe" },
+    { "from": "text", "path": "[a-z]{3}", "to": "word" },
+    { "from": "text", "path": "nomatch_[0-9]+", "to": "none" },
+    { "from": "status", "path": "", "to": "code" },
+    { "from": "body", "path": "data.user.note", "to": "noteVar" },
+    { "from": "body", "path": "", "to": "noName" },
+    { "from": "header", "path": "", "to": "noHeader" }
+  ]
+}
