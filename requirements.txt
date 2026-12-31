@@ -1,0 +1,8 @@
+# 上界不是随手的洁癖：proxy.py 用了 requests/urllib3 的私有结构
+# （连接类替换、sock._real_close），大版本升级可能静默废掉「终止掐上游」。
+# 升级前先跑 tests/test_proxy.py 的 TestAbort。
+Flask>=3.0,<4.0
+requests>=2.31,<3.0
+urllib3>=2.0,<3.0
+# 脚本沙箱：进程内嵌 QuickJS（每个脚本新建 Context，带时间 / 内存上限）
+quickjs-ng>=0.18,<1.0

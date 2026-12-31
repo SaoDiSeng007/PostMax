@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>PostMax</title>
+<link rel="stylesheet" href="./splash.css" />
+</head>
+<body>
+  <div class="splash">
+    <div class="logo">
+      <!-- 上箭头=请求发出，下箭头=响应返回，和后端 favicon 一致 -->
+      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 23H41" /><path d="M34.5 18.5 L41 23 L34.5 27.5" />
+        <path d="M46 41H23" /><path d="M29.5 36.5 L23 41 L29.5 45.5" />
+      </svg>
+    </div>
+    <div class="name">PostMax</div>
+    <div class="tip" id="tip">正在启动本地服务…</div>
+    <div class="bar" id="bar"></div>
+    <pre class="err" id="err"></pre>
+  </div>
+  <script src="./splash.js"></script>
+</body>
+</html>

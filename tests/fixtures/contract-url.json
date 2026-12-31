@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "name": "普通地址：没有变量也不该被改动",
+      "request": { "method": "GET", "url": "https://api.example.com/users" },
+      "vars": {}
+    },
+    {
+      "name": "method 一律大写",
+      "request": { "method": "post", "url": "https://api.example.com/users" },
+      "vars": {}
+    },
+    {
+      "name": "路径参数先填上，再做变量替换",
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/users/{id}/detail",
+        "pathParams": [{ "key": "id", "value": "42" }]
+      },
+      "vars": {}
+    },
+    {
+      "name": "路径参数的值本身可以写变量",
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/users/{id}",
+        "pathParams": [{ "key": "id", "value": "{{uid}}" }]
+      },
+      "vars": { "uid": "u-9" }
+    },
+    {
+      "name": "query 里的变量值带 & ：必须编码，否则会被读成另一个参数",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "a&b" }
+    },
+    {
+      "name": "query 里的变量值带 # ：必须编码，否则后面整段变成 fragment",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "a#b" }
+    },
+    {
+      "name": "query 里的变量值带空格",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "a b" }
+    },
+    {
+      "name": "query 里的变量值带中文",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "中文测试" }
+    },
+    {
+      "name": "query 里的变量值带斜杠",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "a/b" }
+    },
+    {
+      "name": "query 里的变量值本来就有百分号转义：不能变成二次编码",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "a%20b" }
+    },
+    {
+      "name": "query 里的变量漏配：占位符原样留着",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": {}
+    },
+    {
+      "name": "query 里的变量值为空：占位符原样留着",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}" },
+      "vars": { "v": "" }
+    },
+    {
+      "name": "query 里的字面量不动：用户手敲的地址原样保留",
+      "request": { "method": "GET", "url": "https://api.example.com/p?a=1&b=2" },
+      "vars": {}
+    },
+    {
+      "name": "fragment 同样插值：不编码",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v}}#frag-{{v}}" },
+      "vars": { "v": "x&y" }
+    },
+    {
+      "name": "相对地址：path 照常有，host 留空",
+      "request": { "method": "GET", "url": "/api/devstatus?a=1" },
+      "vars": {}
+    },
+    {
+      "name": "query 里的变量走过滤器",
+      "request": { "method": "GET", "url": "https://api.example.com/p?q={{v|sha256}}" },
+      "vars": { "v": "abc" }
+    },
+    {
+      "name": "多个 query 参数",
+      "request": { "method": "GET", "url": "https://api.example.com/p?a={{x}}&b=2" },
+      "vars": { "x": "1" }
+    },
+    {
+      "name": "fragment 在无 ? 时也插值不编码",
+      "request": { "method": "GET", "url": "https://h/p#frag-{{v}}" },
+      "vars": { "v": "x&y" }
+    },
+    {
+      "name": "hash 路由带 query 时 fragment 里的变量也插值",
+      "request": { "method": "GET", "url": "https://h/p?x=1#/orders/{{id}}" },
+      "vars": { "id": "42" }
+    },
+    {
+      "name": "fragment 里的问号不算 query（# 在 ? 前）",
+      "request": { "method": "GET", "url": "https://h/p#frag?x=1&y=2" },
+      "vars": {}
+    },
+    {
+      "name": "相对地址：fragment 里的问号不算参数也不进 path",
+      "request": { "method": "GET", "url": "/p#frag?x=1" },
+      "vars": {}
+    },
+    {
+      "name": "相对地址：query 先截 # 且后面的 ? 留在值里",
+      "request": { "method": "GET", "url": "/p?a=1?b=2#frag" },
+      "vars": {}
+    },
+    {
+      "name": "相对地址：query 与 fragment 都有时互不串段",
+      "request": { "method": "GET", "url": "/p?a={{v}}#f-{{v}}" },
+      "vars": { "v": "a&b" }
+    }
+  ]
+}

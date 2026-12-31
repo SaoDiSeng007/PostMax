@@ -1,0 +1,38 @@
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; align-items: center; justify-content: center;
+  background: #f5f6fa;
+  font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #3f4358;
+  user-select: none;
+}
+.splash { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.logo {
+  width: 64px; height: 64px; border-radius: 16px;
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  box-shadow: 0 14px 30px -14px rgba(67, 56, 202, .7);
+  display: flex; align-items: center; justify-content: center;
+}
+.logo svg { width: 34px; height: 34px; }
+.name { font-size: 17px; font-weight: 600; color: #22252f; letter-spacing: .3px; }
+.tip { font-size: 13px; color: #7a7f96; }
+.bar {
+  width: 168px; height: 3px; border-radius: 2px; overflow: hidden;
+  background: #e3e5ef; margin-top: 2px;
+}
+.bar::after {
+  content: ""; display: block; width: 40%; height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, #6366f1, #818cf8);
+  animation: slide 1.1s ease-in-out infinite;
+}
+@keyframes slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.err {
+  display: none;
+  max-width: 560px; margin-top: 10px; padding: 14px 16px;
+  background: #fff1f2; border: 1px solid #fecdd3; border-radius: 10px;
+  color: #9f1239; font: 12px/1.75 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap; user-select: text;
+}

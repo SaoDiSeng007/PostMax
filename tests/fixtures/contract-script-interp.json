@@ -1,0 +1,29 @@
+{
+  "vars": {
+    "appid": "a-123",
+    "num": "42",
+    "bool": "true",
+    "arr": "[1,2]",
+    "obj": "{\"a\":1}",
+    "nil": "null",
+    "lead0": "01",
+    "quote'd": "it's \"quoted\"\nline2 \\ end",
+    "userId": "u-1",
+    "plain": "hello"
+  },
+  "cases": [
+    { "name": "独立成表达式：字符串带引号", "code": "var app_id = {{appid}};" },
+    { "name": "合法 JSON 字面量保持原类型", "code": "var x = {{num}}, y = {{bool}}, z = {{arr}}, o = {{obj}}, n = {{nil}};" },
+    { "name": "前导零不是合法 JSON，按字符串", "code": "var x = {{lead0}};" },
+    { "name": "字符串字面量里只按纯文本转义", "code": "var u = \"https://a.com/{{userId}}\";" },
+    { "name": "单引号字符串里的转义", "code": "var s = '{{quote\\'d}}';" },
+    { "name": "反引号模板字符串里的转义", "code": "var s = `x-{{userId}}`;" },
+    { "name": "取不到值：原样保留并列出名字", "code": "var a = {{missing}}; var b = {{missing}}; var c = {{other|x}};" },
+    { "name": "注释里的占位符不替换也不算漏配", "code": "// {{missing}}\nvar a = 1; /* {{appid}} */" },
+    { "name": "注释里的 // 不误判字符串", "code": "var u = \"http://a/{{userId}}\"; \nvar x = {{num}};" },
+    { "name": "过滤器表达式", "code": "var h = {{appid|upper}};" },
+    { "name": "明文占位符", "code": "var t = {{'fixed'}};" },
+    { "name": "表达式里的算术", "code": "var n = {{appid + '-' + userId}};" },
+    { "name": "取不到值但只出现一次不重复列", "code": "var q = {{ghost}} + {{ghost}};" }
+  ]
+}

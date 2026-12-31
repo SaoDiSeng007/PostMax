@@ -1,0 +1,211 @@
+{
+  "builtinNames": [
+    "$timestamp",
+    "$timestampMs",
+    "$datetime",
+    "$datetime-8h",
+    "$datetime+2h30m",
+    "$datetime-1d12h",
+    "$datetime+0m",
+    "$utcdatetime",
+    "$orderId",
+    "$orderId-8848",
+    "$orderId-temp-1",
+    "$orderId--x",
+    "$datetime-",
+    "$datetime+8",
+    "$datetime8h",
+    "$datetime-8H",
+    "$orderId-",
+    "$TIMESTAMP",
+    "timestamp",
+    "baseUrl",
+    "token",
+    ""
+  ],
+  "filters": {
+    "names": ["sha256"],
+    "values": ["", "abc", "中文测试", "{{token}}", "{\"a\":1}", "370120260101000000"]
+  },
+  "varCases": [
+    {
+      "name": "三层覆盖：环境 → 用户认证 → 用户运行时，停用行和空 key 跳过，key 两头去空格",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "u1",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [
+            {
+              "id": "g1",
+              "name": "手配",
+              "vars": [
+                { "enabled": true, "key": "baseUrl", "value": "https://a.test" },
+                { "enabled": true, "key": "token", "value": "env-token" },
+                { "enabled": false, "key": "disabled", "value": "x" },
+                { "enabled": true, "key": "  ", "value": "blank" },
+                { "enabled": true, "key": "  spaced ", "value": "trimmed" }
+              ]
+            }
+          ],
+          "users": [
+            {
+              "id": "u1",
+              "vars": [
+                { "enabled": true, "key": "token", "value": "user-token" },
+                { "enabled": true, "key": "ua", "value": "Mozilla" },
+                { "enabled": false, "key": "off", "value": "n" }
+              ],
+              "runtime": {
+                "groups": [
+                  {
+                    "id": "g-script",
+                    "vars": [
+                      { "enabled": true, "key": "token", "value": "rt-token" },
+                      { "enabled": true, "key": "sig", "value": "S" }
+                    ]
+                  },
+                  {
+                    "id": "g-extract",
+                    "vars": [
+                      { "enabled": true, "key": "rid", "value": "R" },
+                      { "enabled": false, "key": "token", "value": "off-token" }
+                    ]
+                  }
+                ]
+              }
+            },
+            { "id": "u2", "vars": [{ "enabled": true, "key": "token", "value": "other" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "环境级废弃的 g-script / g-extract 不读",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [
+            {
+              "id": "g-script",
+              "vars": [
+                { "enabled": true, "key": "baseUrl", "value": "bad" },
+                { "enabled": true, "key": "token", "value": "bad" }
+              ]
+            },
+            {
+              "id": "g-extract",
+              "vars": [{ "enabled": true, "key": "token", "value": "bad-too" }]
+            },
+            {
+              "id": "g1",
+              "vars": [{ "enabled": true, "key": "baseUrl", "value": "https://ok.test" }]
+            }
+          ],
+          "users": []
+        }
+      ]
+    },
+    {
+      "name": "没选 userId 时回落到环境里第一个用户",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [],
+          "users": [
+            { "id": "u1", "vars": [{ "enabled": true, "key": "token", "value": "first" }] },
+            { "id": "u2", "vars": [{ "enabled": true, "key": "token", "value": "second" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "userId 不存在也回落到第一个用户",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "ghost",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [],
+          "users": [
+            { "id": "u1", "vars": [{ "enabled": true, "key": "token", "value": "first" }] },
+            { "id": "u2", "vars": [{ "enabled": true, "key": "token", "value": "second" }] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "环境里没有用户：只有环境级变量",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "u1",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [
+            { "id": "g1", "vars": [{ "enabled": true, "key": "baseUrl", "value": "https://a.test" }] }
+          ],
+          "users": []
+        }
+      ]
+    },
+    {
+      "name": "环境不属于当前项目：空表",
+      "projectId": "p2",
+      "envId": "e1",
+      "userId": "u1",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [
+            { "id": "g1", "vars": [{ "enabled": true, "key": "baseUrl", "value": "https://a.test" }] }
+          ],
+          "users": [{ "id": "u1", "vars": [{ "enabled": true, "key": "token", "value": "T" }] }]
+        }
+      ]
+    },
+    {
+      "name": "环境 id 找不到：空表",
+      "projectId": "p1",
+      "envId": "missing",
+      "userId": "u1",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "groups": [
+            { "id": "g1", "vars": [{ "enabled": true, "key": "baseUrl", "value": "https://a.test" }] }
+          ],
+          "users": []
+        }
+      ]
+    },
+    {
+      "name": "老存档缺 groups / vars / runtime 字段不炸",
+      "projectId": "p1",
+      "envId": "e1",
+      "userId": "u1",
+      "environments": [
+        {
+          "id": "e1",
+          "projectId": "p1",
+          "users": [{ "id": "u1" }]
+        }
+      ]
+    }
+  ]
+}

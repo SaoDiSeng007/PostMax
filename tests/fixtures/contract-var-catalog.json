@@ -1,0 +1,22 @@
+{
+  "scriptCases": [
+    {
+      "name": "三种调用对象与三种引号",
+      "text": "env.set('a', 1);\npm.environment.set(\"b\", 2);\npm.variables.set(`c`, 3);\nvariables.set('d', 4);\nenvironment.set('e', 5);"
+    },
+    { "name": "去重并保持首次出现顺序", "text": "env.set('b', 1); env.set('a', 2); env.set('b', 3);" },
+    {
+      "name": "名字去空白与合法字符",
+      "text": "env.set( ' x ' , 1); env.set('$datetime+8h', 2); env.set('用户.名', 3); env.set('a-b', 4);"
+    },
+    { "name": "动态拼接的名字不报", "text": "env.set('t' + '-' + i, v)" },
+    { "name": "变量名参数不报", "text": "env.set(name, 1)" },
+    { "name": "空名字不报", "text": "env.set('', 1)" },
+    { "name": "带空格的名字不报", "text": "env.set('has space', 1)" },
+    { "name": "单参数写法照认", "text": "env.set('only'); env.set(\"only2\")" },
+    { "name": "只读调用不算写", "text": "env.get('x'); env.has('y');" },
+    { "name": "静态与动态混合", "text": "env.set('a', 1); env.set(name, 2); env.set('b', 3)" },
+    { "name": "空脚本", "text": "" },
+    { "name": "注释里的调用也会被扫到（纯文本扫描）", "text": "// env.set('ghost', 1)\nenv.set('real', 1)" }
+  ]
+}
